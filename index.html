@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auto Cash</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --card: #ffffff;
+  --card-fg: #1a1a1a;
+  --primary: #f04b23;
+  --primary-hover: #d03a18;
+  --primary-fg: #ffffff;
+  --secondary: #f26b3a;
+  --muted: #f4f5f7;
+  --muted-fg: #6b7280;
+  --accent: #f04b23;
+  --border: #eceef1;
+  --input: #e8eaed;
+  --ring: rgba(240,75,35,0.25);
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --info: #3b82f6;
+  --destructive: #f04b23;
+  --sidebar-bg: #1a1a1a;
+  --sidebar-fg: #9ca3af;
+  --sidebar-primary: #f04b23;
+  --sidebar-accent: #2a2a2a;
+  --sidebar-accent-fg: #f4f5f7;
+  --sidebar-border: #333333;
+  --radius: 8px;
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; -webkit-font-smoothing: antialiased; }
+h1,h2,h3,h4,h5,h6 { font-family: var(--font-display); }
+svg { display: inline-block; vertical-align: middle; }
+
+/* ═══ Layout ═══ */
+.app { display: flex; width: 100%; min-height: 100vh; }
+
+/* ═══ Sidebar ═══ */
+.sidebar {
+  width: 252px; background: var(--sidebar-bg); color: var(--sidebar-fg);
+  display: flex; flex-direction: column; flex-shrink: 0;
+  border-right: 1px solid var(--sidebar-border);
+  transition: width 0.25s cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+}
+.sidebar.collapsed { width: 64px; }
+
+/* Logo */
+.sidebar-logo {
+  height: 60px; padding: 0 16px; display: flex; align-items: center;
+  justify-content: space-between; border-bottom: 1px solid var(--sidebar-border);
+  flex-shrink: 0; gap: 10px; overflow: hidden;
+}
+.sidebar-logo-full {
+  display: flex; align-items: center; flex: 1; min-width: 0;
+  transition: opacity 0.2s ease;
+}
+.sidebar-logo-full img {
+   width: auto; max-width: 150px; object-fit: contain;
+  flex-shrink: 0;
+}
+.sidebar.collapsed .sidebar-logo-full { display: none; }
+
+/* Toggle button */
+.sidebar-toggle {
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.08);
+  cursor: pointer; display: flex; align-items: center;
+  justify-content: center; color: #d1d5db; flex-shrink: 0; transition: all 0.15s;
+}
+.sidebar-toggle:hover { background: var(--sidebar-accent); color: #fff; border-color: transparent; }
+.sidebar-toggle svg { width: 15px; height: 15px; transition: transform 0.25s ease; }
+.sidebar.collapsed .sidebar-logo { justify-content: center; }
+.sidebar.collapsed .sidebar-toggle { margin: 0; }
+.sidebar.collapsed .sidebar-toggle svg { transform: rotate(180deg); }
+
+/* Section labels */
+.sidebar-group-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+  color: #555; padding: 20px 20px 6px; font-weight: 600;
+  white-space: nowrap; overflow: hidden;
+  transition: height 0.25s, opacity 0.15s, padding 0.2s;
+}
+.sidebar.collapsed .sidebar-group-label {
+  height: 0; opacity: 0; padding: 0; overflow: hidden; pointer-events: none;
+}
+
+/* Divider between groups */
+.sidebar-group-divider {
+  height: 1px; background: var(--sidebar-border); margin: 8px 14px 0;
+}
+.sidebar.collapsed .sidebar-group-divider { display: none; }
+
+/* Nav */
+.sidebar-nav { list-style: none; padding: 0 8px; }
+.sidebar-nav li { position: relative; }
+.sidebar-nav li a {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: var(--radius); text-decoration: none; color: var(--sidebar-fg);
+  font-size: 13px; font-weight: 500; transition: background 0.15s, color 0.15s;
+  margin-bottom: 1px; white-space: nowrap; overflow: hidden; position: relative;
+}
+.sidebar-nav li a:hover { background: var(--sidebar-accent); color: #fff; }
+.sidebar-nav li a.active { background: var(--sidebar-accent); color: #fff; font-weight: 600; }
+.sidebar-nav li a.active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px; background: var(--sidebar-primary); border-radius: 0 3px 3px 0;
+}
+.sidebar-nav li a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.75; }
+.sidebar-nav li a:hover svg, .sidebar-nav li a.active svg { opacity: 1; }
+.sidebar-nav li a.active svg { color: var(--sidebar-primary); }
+.nav-label { flex: 1; }
+
+/* ── Collapsed nav: icon card strip ── */
+.sidebar-icon-card {
+  display: none;
+}
+.sidebar.collapsed .sidebar-icon-card {
+  display: flex; flex-direction: column; align-items: center;
+  margin: 12px 8px 0;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px; padding: 6px;
+  gap: 2px;
+}
+.sidebar.collapsed .sidebar-nav { display: none; }
+.sidebar.collapsed .sidebar-group-label { display: none; }
+.sidebar.collapsed .sidebar-group-divider { display: none; }
+
+/* Icon buttons inside card */
+.sidebar-icon-card a {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  text-decoration: none; color: #c9cdd4;
+  position: relative; transition: background 0.15s, color 0.15s;
+}
+.sidebar-icon-card a svg { width: 18px; height: 18px; opacity: 1; }
+.sidebar-icon-card a:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.sidebar-icon-card a:hover svg { opacity: 1; }
+.sidebar-icon-card a.active { background: rgba(240,75,35,0.15); color: var(--sidebar-primary); }
+.sidebar-icon-card a.active svg { opacity: 1; color: var(--sidebar-primary); }
+.sidebar-icon-card a.active::before {
+  content: ''; position: absolute; left: -6px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px; background: var(--sidebar-primary); border-radius: 0 3px 3px 0;
+}
+
+/* Tooltip — rendered via JS into #sidebarTooltip to escape overflow:hidden */
+#sidebarTooltip {
+  position: fixed; z-index: 9999; pointer-events: none;
+  background: #1e2128; color: #fff; font-size: 12px; font-weight: 500;
+  padding: 5px 11px; border-radius: 7px; white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.09);
+  font-family: var(--font-body); opacity: 0; transition: opacity 0.12s;
+  transform: translateY(-50%);
+}
+
+/* Divider dot inside card */
+.sidebar-icon-card .card-divider {
+  width: 28px; height: 1px; background: rgba(255,255,255,0.15); margin: 3px 0;
+}
+
+/* Footer */
+.sidebar-footer {
+  margin-top: auto; border-top: 1px solid var(--sidebar-border); padding: 10px 8px;
+  flex-shrink: 0;
+}
+.sidebar-footer a {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: var(--radius); text-decoration: none; color: var(--sidebar-fg);
+  font-size: 13px; font-weight: 500; transition: all 0.15s; white-space: nowrap; overflow: hidden;
+}
+.sidebar-footer a:hover { background: var(--sidebar-accent); color: #fff; }
+.sidebar-footer a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.75; }
+.sidebar.collapsed .sidebar-footer { padding: 10px 6px; border-top: 1px solid var(--sidebar-border); }
+.sidebar.collapsed .sidebar-footer a { justify-content: center; padding: 10px; gap: 0; }
+.sidebar.collapsed .sidebar-footer .nav-label { display: none; }
+
+/* ═══ Main ═══ */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #fafafa; }
+.topbar {
+  height: 60px; display: flex; align-items: center; justify-content: flex-end;
+  border-bottom: 1px solid var(--border); background: #ffffff; padding: 0 28px; gap: 14px;
+}
+.topbar-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--muted); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0 12px; height: 36px;
+  width: 280px; transition: border-color 0.15s, width 0.2s;
+}
+.topbar-search:focus-within { border-color: #9ca3af; width: 340px; background: #fff; }
+.topbar-search svg { color: var(--muted-fg); flex-shrink: 0; }
+.topbar-search input { border: none; outline: none; background: transparent; font-size: 13px; color: var(--fg); width: 100%; }
+.topbar-search input::placeholder { color: #b0b7c3; }
+.topbar-bell {
+  position: relative; padding: 8px; border-radius: var(--radius);
+  background: none; border: none; cursor: pointer; color: var(--muted-fg); transition: background 0.15s;
+}
+.topbar-bell:hover { background: var(--muted); }
+.topbar-bell .dot {
+  position: absolute; top: 5px; right: 5px; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--primary);
+}
+.topbar-avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--primary);
+  color: var(--primary-fg); display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-family: var(--font-display);
+  box-shadow: 0 2px 6px rgba(240,75,35,0.25);
+}
+.content { flex: 1; overflow: auto; padding: 24px 28px; }
+
+/* ═══ Page ═══ */
+.page { display: none; }
+.page.active { display: block; }
+.page-header {
+  font-family: var(--font-display); font-size: 26px; font-weight: 800;
+  letter-spacing: -0.02em; color: var(--fg);
+}
+.page-subtitle { font-size: 14px; color: var(--muted-fg); margin-top: 4px; font-weight: 400; }
+.section { margin-top: 18px; }
+
+/* ═══ Metric Cards ═══ */
+.metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 20px; }
+@media (max-width: 1200px) { .metrics-grid { gap: 12px; } }
+@media (max-width: 1100px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .metrics-grid { grid-template-columns: 1fr; } }
+.metric-card {
+  background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; transition: all 0.25s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.metric-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.06); transform: translateY(-2px); }
+.metric-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.metric-card-label {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted-fg);
+}
+.metric-card-value {
+  font-family: var(--font-display); font-size: 32px; font-weight: 800; margin-top: 8px; color: var(--fg);
+}
+.metric-card-trend { font-size: 12.5px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+.metric-card-trend.up { color: var(--success); }
+.metric-card-trend.down { color: var(--destructive); }
+.metric-card-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: rgba(240,75,35,0.08); display: flex; align-items: center;
+  justify-content: center; color: var(--primary);
+}
+
+/* ═══ Cards ═══ */
+.card {
+  background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: visible;
+}
+.card-padded { padding: 24px; }
+.card-title {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  color: var(--fg); padding: 16px 24px 12px; margin-bottom: 0;
+}
+.card-title-inline {
+  font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  color: var(--fg); margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+}
+.card-title-inline svg { color: var(--primary); }
+
+/* ═══ Charts ═══ */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 16px; }
+@media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+.chart-container { padding: 4px 24px 20px; }
+
+/* Bar chart */
+.bar-chart-wrap { display: flex; gap: 14px; align-items: stretch; }
+.bar-chart-y {
+  display: flex; flex-direction: column-reverse; justify-content: space-between;
+  padding-bottom: 28px; padding-top: 4px;
+}
+.bar-chart-y span {
+  font-size: 10.5px; font-weight: 500; color: var(--muted-fg);
+  text-align: right; line-height: 1;
+}
+.bar-chart-body { flex: 1; display: flex; flex-direction: column; gap: 0; }
+.bar-chart-grid-lines {
+  flex: 1; position: relative; display: flex; flex-direction: column-reverse;
+  justify-content: space-between; padding-bottom: 0;
+}
+.bar-chart-grid-lines::before,
+.bar-chart-grid-line {
+  content: ''; position: absolute; left: 0; right: 0;
+  border-top: 1px dashed rgba(0,0,0,0.06);
+}
+.bar-chart-inner {
+  position: relative; display: flex; align-items: flex-end;
+  gap: 10px; height: 220px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent,
+    transparent calc(25% - 1px),
+    rgba(0,0,0,0.05) calc(25% - 1px),
+    rgba(0,0,0,0.05) 25%
+  );
+  border-bottom: 2px solid var(--border);
+  border-left: 1px solid var(--border);
+  padding: 12px 8px 0;
+  border-radius: 4px 4px 0 0;
+}
+.bar-chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bar-chart-col-bar {
+  width: 100%; border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, var(--primary) 0%, var(--secondary) 100%);
+  transition: height 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  cursor: pointer; position: relative;
+}
+.bar-chart-col-bar:hover { filter: brightness(1.12); }
+.bar-chart-col-bar:hover .bar-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+.bar-tip {
+  position: absolute; top: -32px; left: 50%; transform: translateX(-50%) translateY(4px);
+  background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 600;
+  padding: 3px 8px; border-radius: 5px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: all 0.15s; z-index: 10;
+}
+.bar-tip::after {
+  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 4px solid transparent; border-top-color: #1a1a1a;
+}
+.bar-chart-x { display: flex; padding-left: 0; margin-top: 6px; gap: 10px; }
+.bar-chart-x span {
+  flex: 1; text-align: center; font-size: 11px; font-weight: 600;
+  color: var(--muted-fg); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.bar-chart-active .bar-chart-col-bar {
+  background: linear-gradient(180deg, #c73510 0%, var(--primary) 100%);
+  box-shadow: 0 4px 12px rgba(240,75,35,0.35);
+}
+.bar-chart-active .bar-chart-x-label { color: var(--primary); font-weight: 700; }
+
+/* Chart toggle */
+.chart-toggle {
+  display: flex; background: var(--muted); border-radius: 8px; padding: 3px; gap: 2px;
+}
+.chart-toggle-btn {
+  padding: 4px 12px; border-radius: 6px; border: none; background: transparent;
+  font-size: 12px; font-weight: 600; color: var(--muted-fg); cursor: pointer;
+  transition: all 0.15s; font-family: var(--font-body);
+}
+.chart-toggle-btn.active {
+  background: #fff; color: var(--fg);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+/* ═══ Sync items ═══ */
+.sync-container { padding: 20px 24px 24px; }
+.sync-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px 14px; border-bottom: 1px solid var(--border);
+}
+.sync-card-title { font-size: 14px; font-weight: 700; color: var(--fg); }
+.sync-card-sub { font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.sync-all-ok {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; color: #10b981;
+  background: rgba(16,185,129,0.1); border-radius: 20px; padding: 3px 10px;
+}
+.sync-list { padding: 6px 0; }
+.sync-item2 {
+  display: flex; align-items: center; gap: 13px;
+  padding: 11px 20px; border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.sync-item2:hover { background: var(--muted); }
+.sync-item2-icon {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.sync-item2-body { flex: 1; min-width: 0; }
+.sync-item2-name { font-size: 13px; font-weight: 600; color: var(--fg); }
+.sync-item2-time { font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.sync-item2-badge {
+  font-size: 11px; font-weight: 600; color: #10b981;
+  background: rgba(16,185,129,0.1); border-radius: 20px; padding: 2px 9px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.sync-dot { display: none; }
+.sync-item { display: none; }
+
+/* ═══ Tables ═══ */
+.data-table { width: 100%; font-size: 13.5px; border-collapse: separate; border-spacing: 0; }
+.data-table thead { position: sticky; top: 0; z-index: 2; }
+.data-table tbody tr { position: relative; z-index: 3; }
+.data-table tbody tr:hover { z-index: 4; }
+.data-table th {
+  text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--muted-fg); padding: 14px 20px;
+  background: #f8f9fa; border-bottom: 1px solid var(--border);
+}
+.data-table td {
+  padding: 14px 20px; border-bottom: 1px solid #f2f3f5;
+  vertical-align: middle; transition: background 0.1s;
+}
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover td { background: #fafbfc; }
+.data-table .muted { color: var(--muted-fg); }
+.data-table .bold { font-weight: 600; color: var(--fg); }
+.data-table .mono {
+  font-family: var(--font-display); font-weight: 600; color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.data-table .amount { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ═══ Action Icons ═══ */
+.action-group { display: flex; align-items: center; gap: 5px; }
+.action-btn {
+  width: 30px; height: 30px; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center; transition: all 0.18s ease; color: #b0b8c4;
+}
+.action-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.action-btn.approve {
+  background: rgba(22,163,74,0.06); color: var(--success); border-color: rgba(22,163,74,0.2);
+}
+.action-btn.approve:hover { background: rgba(22,163,74,0.14); border-color: rgba(22,163,74,0.35); box-shadow: 0 2px 8px rgba(22,163,74,0.18); }
+.action-btn.flag {
+  background: rgba(245,158,11,0.06); color: var(--warning); border-color: rgba(245,158,11,0.2);
+}
+.action-btn.flag:hover { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.35); box-shadow: 0 2px 8px rgba(245,158,11,0.18); }
+.action-btn.view {
+  background: rgba(59,130,246,0.06); color: var(--info); border-color: rgba(59,130,246,0.2);
+}
+.action-btn.view:hover { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.35); box-shadow: 0 2px 8px rgba(59,130,246,0.18); }
+.action-btn.edit { background: rgba(59,130,246,0.06); color: var(--info); border-color: rgba(59,130,246,0.2); }
+.action-btn.edit:hover { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.35); }
+.action-btn.delete { background: rgba(240,75,35,0.06); color: var(--destructive); border-color: rgba(240,75,35,0.2); }
+.action-btn.delete:hover { background: rgba(240,75,35,0.14); border-color: rgba(240,75,35,0.35); box-shadow: 0 2px 8px rgba(240,75,35,0.15); }
+.action-btn.download { background: rgba(240,75,35,0.06); color: var(--primary); border-color: rgba(240,75,35,0.2); }
+.action-btn.download:hover { background: rgba(240,75,35,0.14); border-color: rgba(240,75,35,0.35); }
+.action-btn.share { background: rgba(139,92,246,0.06); color: #8b5cf6; border-color: rgba(139,92,246,0.2); }
+.action-btn.share:hover { background: rgba(139,92,246,0.14); border-color: rgba(139,92,246,0.35); box-shadow: 0 2px 8px rgba(139,92,246,0.18); }
+.action-btn svg { width: 14px; height: 14px; }
+
+/* ═══ Badges ═══ */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 6px;
+  padding: 4px 10px; font-size: 11.5px; font-weight: 600; line-height: 1;
+}
+.badge svg { width: 12px; height: 12px; flex-shrink: 0; }
+.badge-success { background: rgba(22,163,74,0.08); color: var(--success); }
+.badge-warning { background: rgba(245,158,11,0.08); color: var(--warning); }
+.badge-info { background: rgba(59,130,246,0.08); color: var(--info); }
+.badge-error { background: rgba(240,75,35,0.08); color: var(--destructive); }
+.badge-confidence-high { background: rgba(22,163,74,0.08); color: var(--success); }
+.badge-confidence-mid { background: rgba(245,158,11,0.08); color: var(--warning); }
+.badge-confidence-low { background: rgba(240,75,35,0.08); color: var(--destructive); }
+
+/* ═══ Buttons ═══ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; border: none;
+  border-radius: var(--radius); padding: 9px 18px; font-size: 13.5px;
+  font-weight: 600; cursor: pointer; transition: all 0.2s ease; font-family: var(--font-body);
+}
+.btn svg { width: 15px; height: 15px; }
+.btn-primary {
+  background: var(--primary); color: var(--primary-fg);
+  box-shadow: 0 2px 6px rgba(240,75,35,0.25);
+}
+.btn-primary:hover { background: var(--primary-hover); box-shadow: 0 4px 12px rgba(240,75,35,0.3); transform: translateY(-1px); }
+.btn-outline { background: #ffffff; color: var(--fg); border: 1px solid var(--border); }
+.btn-outline:hover { background: var(--muted); border-color: #d1d5db; }
+.btn-sm { padding: 7px 14px; font-size: 12.5px; }
+
+/* ═══ Inputs ═══ */
+.search-wrap { position: relative; }
+.search-wrap input {
+  width: 100%; border: 1px solid var(--input); background: #ffffff;
+  border-radius: var(--radius); padding: 10px 18px 10px 40px; font-size: 13.5px;
+  color: var(--fg); outline: none; font-family: var(--font-body); font-weight: 500; transition: all 0.2s;
+}
+.search-wrap input::placeholder { color: #adb5bd; font-weight: 400; }
+.search-wrap input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+.search-wrap > svg {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px; color: var(--muted-fg); pointer-events: none;
+}
+textarea.remark {
+  width: 100%; border: 1px solid var(--input); background: #fafafa;
+  border-radius: var(--radius); padding: 14px; font-size: 13.5px;
+  font-family: var(--font-body); color: var(--fg); outline: none;
+  resize: vertical; min-height: 88px; transition: all 0.2s;
+}
+textarea.remark:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); background: #fff; }
+textarea.remark::placeholder { color: #adb5bd; }
+
+/* ═══ Config ═══ */
+.cfg-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .cfg-layout { grid-template-columns: 1fr; } }
+
+.cfg-panel {
+  background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.cfg-panel-header {
+  padding: 18px 22px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: #fafafa;
+}
+.cfg-panel-header-left { display: flex; align-items: center; gap: 12px; }
+.cfg-panel-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.cfg-panel-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg); }
+.cfg-panel-subtitle { font-size: 11.5px; color: var(--muted-fg); margin-top: 1px; }
+.cfg-panel-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Schedule row */
+.cfg-schedule-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--muted); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 18px; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cfg-schedule-row:hover { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(240,75,35,0.07); }
+.cfg-schedule-left { display: flex; align-items: center; gap: 12px; }
+.cfg-schedule-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+.cfg-schedule-name { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+.cfg-schedule-freq { font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.cfg-schedule-time {
+  background: var(--primary); color: #fff; border-radius: 8px;
+  padding: 6px 14px; font-size: 12px; font-weight: 700; font-family: var(--font-display);
+  letter-spacing: 0.02em; display: flex; align-items: center; gap: 6px;
+}
+.cfg-schedule-time svg { width: 12px; height: 12px; }
+.cfg-edit-btn {
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+  background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--muted-fg); transition: all 0.15s; flex-shrink: 0;
+}
+.cfg-edit-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(240,75,35,0.05); }
+.cfg-edit-btn svg { width: 13px; height: 13px; }
+
+/* Toggle switch */
+.cfg-toggle { display: flex; align-items: center; gap: 10px; }
+.cfg-toggle input[type=checkbox] { display: none; }
+.cfg-toggle-track {
+  width: 40px; height: 22px; border-radius: 11px; background: var(--border);
+  position: relative; cursor: pointer; transition: background 0.2s;
+}
+.cfg-toggle-track.on { background: var(--success); }
+.cfg-toggle-track::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.cfg-toggle-track.on::after { transform: translateX(18px); }
+
+/* Role row */
+.cfg-role-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cfg-role-row:hover { border-color: rgba(59,130,246,0.4); box-shadow: 0 0 0 3px rgba(59,130,246,0.06); }
+.cfg-role-avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #e5e7eb !important; color: #6b7280;
+  font-family: var(--font-display); font-weight: 700; font-size: 12px;
+}
+.cfg-role-name { font-size: 13.5px; font-weight: 700; color: var(--fg); }
+.cfg-role-desc { font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.cfg-role-perms { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+.cfg-perm-tag {
+  background: rgba(59,130,246,0.08); color: #2563eb; border: 1px solid rgba(59,130,246,0.18);
+  border-radius: 5px; padding: 1px 7px; font-size: 10.5px; font-weight: 600;
+}
+.cfg-role-users {
+  margin-left: auto; text-align: center; flex-shrink: 0;
+}
+.cfg-role-users-num { font-family: var(--font-display); font-size: 18px; font-weight: 800; color: var(--fg); line-height: 1; }
+.cfg-role-users-lbl { font-size: 10.5px; color: var(--muted-fg); margin-top: 2px; font-weight: 500; }
+
+/* Matching rules section */
+.cfg-rules-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 18px; background: var(--muted); border: 1px solid var(--border);
+  border-radius: 12px; transition: border-color 0.15s;
+}
+.cfg-rules-row:hover { border-color: var(--primary); }
+.tz-segment { display:flex; gap:0; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.tz-seg-btn { flex:1; padding:8px 0; font-size:12px; font-weight:600; color:var(--muted-fg); background:transparent; border:none; cursor:pointer; transition:all 0.15s; border-right:1px solid var(--border); }
+.tz-seg-btn:last-child { border-right:none; }
+.tz-seg-btn:hover { background:var(--muted); color:var(--fg); }
+.tz-seg-btn.active { background:var(--primary); color:#fff; }
+.cfg-rules-label { font-size: 13px; font-weight: 600; color: var(--fg); }
+.cfg-rules-sub { font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.cfg-rules-val {
+  font-family: var(--font-display); font-size: 13px; font-weight: 700;
+  color: var(--primary); background: rgba(240,75,35,0.08); border: 1px solid rgba(240,75,35,0.18);
+  border-radius: 7px; padding: 4px 12px;
+}
+
+/* ═══ Status Legend ═══ */
+.status-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 700px) { .status-legend { grid-template-columns: 1fr; } }
+.status-legend-item { border-radius: 10px; padding: 14px 16px; border: 1px solid; display: flex; align-items: flex-start; gap: 12px; }
+.status-legend-item svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.status-legend-item.fetched { border-color: rgba(245,158,11,0.25); background: rgba(245,158,11,0.04); color: var(--warning); }
+.status-legend-item.processing { border-color: rgba(59,130,246,0.25); background: rgba(59,130,246,0.04); color: var(--info); }
+.status-legend-item.completed { border-color: rgba(22,163,74,0.25); background: rgba(22,163,74,0.04); color: var(--success); }
+.status-legend-item p:first-child { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: var(--fg); }
+.status-legend-item p:last-child { font-size: 12px; color: var(--muted-fg); margin-top: 3px; }
+
+/* ═══ Helpers ═══ */
+.flex-between { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.read-only-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--muted); border-radius: var(--radius);
+  padding: 7px 14px; font-size: 12px; color: var(--muted-fg); font-weight: 600; white-space: nowrap;
+}
+.read-only-badge svg { width: 14px; height: 14px; }
+
+/* ═══ Audit Logs ═══ */
+/* ═══ Audit Logs ═══ */
+.audit-card-wrap {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden;
+}
+.audit-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+}
+.audit-search-box {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 0 12px; height: 34px; flex: 1; max-width: 240px;
+  background: var(--bg);
+}
+.audit-search-box:focus-within { border-color: #9ca3af; }
+.audit-search-box svg { color: var(--muted-fg); flex-shrink: 0; }
+.audit-search-box input { border: none; outline: none; background: transparent; font-size: 13px; color: var(--fg); width: 100%; }
+.audit-search-box input::placeholder { color: #b0b7c3; }
+.audit-bar-divider { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; margin: 0 4px; }
+.audit-select-wrap {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 8px;
+  height: 34px; padding: 0 10px; background: var(--bg);
+  cursor: pointer; transition: border-color 0.15s;
+}
+.audit-select-wrap:hover { border-color: #9ca3af; }
+.audit-select-wrap:focus-within { border-color: #9ca3af; }
+.audit-select-icon { color: #b0b7c3; flex-shrink: 0; pointer-events: none; }
+.audit-chevron { color: #b0b7c3; flex-shrink: 0; pointer-events: none; }
+.audit-filter-select {
+  border: none; outline: none; background: transparent;
+  appearance: none; font-size: 13px; font-weight: 500; color: var(--fg);
+  cursor: pointer; padding: 0; min-width: 68px;
+}
+.audit-count-badge {
+  font-size: 12px; font-weight: 500; color: var(--muted-fg);
+  white-space: nowrap; margin-left: 4px;
+}
+.audit-col-header {
+  display: grid; grid-template-columns: 100px 160px 1fr;
+  padding: 9px 20px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.07em;
+  color: var(--muted-fg); text-transform: uppercase;
+  border-bottom: 1px solid var(--border); background: var(--muted);
+}
+.audit-date-group-label {
+  padding: 12px 20px 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.07em;
+  color: var(--muted-fg); text-transform: uppercase;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.audit-date-group-label::after { content:''; flex:1; height:1px; background: var(--border); }
+.audit-row {
+  display: grid; grid-template-columns: 100px 160px 1fr;
+  align-items: center; padding: 13px 20px;
+  transition: background 0.12s;
+}
+.audit-row:hover { background: var(--muted); }
+.audit-row-border { border-bottom: 1px solid var(--border); }
+.audit-row-time {
+  font-size: 13px; font-weight: 500; color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.audit-row-user { display: flex; align-items: center; gap: 9px; }
+.audit-row-avatar {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #e5e7eb; color: #6b7280; font-size: 10px; font-weight: 700;
+}
+.audit-row-username { font-size: 13px; font-weight: 500; color: var(--fg); }
+.audit-row-body { display: flex; align-items: center; gap: 10px; }
+.audit-type-pill {
+  font-size: 11px; font-weight: 600; padding: 2px 9px;
+  border-radius: 5px; white-space: nowrap; flex-shrink: 0;
+}
+.audit-row-action { font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; }
+.audit-row-sep { color: var(--border); }
+.audit-row-detail { font-size: 13px; color: var(--muted-fg); }
+
+/* ═══ Audit Logs ═══ */
+.audit-export-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--fg); color: var(--bg); border: none;
+  border-radius: var(--radius); padding: 8px 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+}
+.audit-export-btn:hover { opacity: 0.85; }
+.audit-stats {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 20px;
+}
+.audit-stat-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  display: flex; align-items: center; gap: 16px;
+  transition: box-shadow 0.2s;
+}
+.audit-stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.audit-stat-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.audit-stat-value { font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--fg); line-height: 1; }
+.audit-stat-label { font-size: 12px; color: var(--muted-fg); margin-top: 4px; font-weight: 500; }
+.audit-log-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px; border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted-fg);
+}
+.audit-date-group { padding: 0 24px; }
+.audit-date-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.07em;
+  color: var(--muted-fg); padding: 14px 0 10px;
+  border-bottom: 1px solid var(--border); margin-bottom: 0;
+  text-transform: uppercase;
+}
+.audit-log-row {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.audit-log-row:last-child { border-bottom: none; }
+.audit-log-row:hover { background: var(--muted); margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
+.audit-log-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.audit-time-col { min-width: 78px; flex-shrink: 0; }
+.audit-time { font-size: 12px; color: var(--muted-fg); font-weight: 500; font-family: var(--font-display); }
+.audit-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.audit-log-body { flex: 1; min-width: 0; }
+.audit-log-main { display: flex; align-items: center; gap: 10px; margin-bottom: 3px; flex-wrap: wrap; }
+.audit-log-action { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+.audit-cat-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; padding: 2px 9px;
+  border-radius: 20px; white-space: nowrap;
+}
+.audit-log-detail { font-size: 12.5px; color: var(--muted-fg); }
+.audit-user-name { font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; min-width: 56px; text-align: right; }
+
+/* ═══ Animations ═══ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.delay-1 { animation-delay: 0.06s; opacity: 0; }
+.delay-2 { animation-delay: 0.12s; opacity: 0; }
+.delay-3 { animation-delay: 0.18s; opacity: 0; }
+.delay-4 { animation-delay: 0.24s; opacity: 0; }
+.delay-5 { animation-delay: 0.30s; opacity: 0; }
+
+.content::-webkit-scrollbar { width: 6px; }
+.content::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+.content::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* ═══ Reconciliation Filters ═══ */
+.recon-toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.recon-toolbar .search-wrap { flex: 1; min-width: 220px; }
+.filter-select {
+  height: 42px; border: 1px solid var(--input); background: #ffffff;
+  border-radius: var(--radius); padding: 0 32px 0 12px; font-size: 13px;
+  font-family: var(--font-body); font-weight: 500; color: var(--fg);
+  outline: none; cursor: pointer; transition: all 0.2s;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; min-width: 140px;
+}
+.filter-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+
+/* ═══ Bulk Action Bar ═══ */
+.bulk-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #f0f4ff; border: 1px solid #c7d6fe; border-radius: var(--radius);
+  padding: 10px 16px; margin-bottom: 0; gap: 12px; flex-wrap: wrap;
+}
+.bulk-bar-left { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--info); }
+.bulk-bar-left svg { width: 15px; height: 15px; }
+.bulk-bar-right { display: flex; align-items: center; gap: 8px; }
+.btn-success { background: rgba(22,163,74,0.1); color: var(--success); border: 1px solid rgba(22,163,74,0.25); }
+.btn-success:hover { background: rgba(22,163,74,0.18); }
+.btn-warn { background: rgba(245,158,11,0.1); color: var(--warning); border: 1px solid rgba(245,158,11,0.25); }
+.btn-warn:hover { background: rgba(245,158,11,0.18); }
+.btn-danger { background: rgba(240,75,35,0.08); color: var(--destructive); border: 1px solid rgba(240,75,35,0.2); }
+.btn-danger:hover { background: rgba(240,75,35,0.15); }
+
+.action-btn.view:hover { background: rgba(59,130,246,0.08); color: var(--info); }
+.action-btn.remove:hover { background: rgba(240,75,35,0.08); color: var(--destructive); }
+.action-btn.info-tip:hover { background: rgba(107,114,128,0.1); color: var(--fg); }
+.action-btn.info-tip { position: relative; }
+.action-btn.info-tip[title]:hover::after {
+  content: attr(title);
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: #1a1a1a; color: #fff; font-size: 11.5px; font-weight: 500;
+  padding: 5px 10px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 100; font-family: var(--font-body);
+}
+.action-btn.info-tip[title]:hover::before {
+  content: ''; position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: #1a1a1a; pointer-events: none; z-index: 100;
+}
+
+/* ═══ Transaction Review Modal ═══ */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(15,17,21,0.55); backdrop-filter: blur(3px);
+  z-index: 1000; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: #fff; border-radius: 16px; width: 100%; max-width: 480px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18); overflow: hidden;
+  transform: translateY(12px) scale(0.98); transition: transform 0.22s ease;
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 24px 16px; border-bottom: 1px solid var(--border);
+  background: #f8f9fa;
+}
+.modal-header-left { display: flex; align-items: center; gap: 10px; }
+.modal-header-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: rgba(240,75,35,0.1); color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-header-icon svg { width: 18px; height: 18px; }
+.modal-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg); }
+.modal-subtitle { font-size: 12px; color: var(--muted-fg); margin-top: 1px; }
+.modal-close {
+  width: 30px; height: 30px; border: none; background: transparent; cursor: pointer;
+  border-radius: 7px; color: var(--muted-fg); display: flex; align-items: center;
+  justify-content: center; transition: background 0.15s, color 0.15s;
+}
+.modal-close:hover { background: rgba(0,0,0,0.06); color: var(--fg); }
+.modal-close svg { width: 16px; height: 16px; }
+
+.modal-body { padding: 22px 24px; }
+
+.modal-section-label {
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted-fg); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+}
+.modal-section-label::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.review-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+}
+.review-field {
+  background: #f8f9fa; border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px;
+}
+.review-field.full { grid-column: 1 / -1; }
+.review-field-label { font-size: 10.5px; font-weight: 600; color: var(--muted-fg); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.review-field-value { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--fg); }
+.review-field-value.amount { color: var(--primary); }
+.review-field-value.mono-sm { font-size: 13px; letter-spacing: -0.01em; }
+
+.review-remark-area {
+  width: 100%; min-height: 88px; padding: 11px 14px; font-family: var(--font-body);
+  font-size: 13px; color: var(--fg); background: #f8f9fa; border: 1px solid var(--border);
+  border-radius: 10px; resize: vertical; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  line-height: 1.5;
+}
+.review-remark-area:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(240,75,35,0.1); }
+.review-remark-area::placeholder { color: #b0b8c4; font-style: italic; }
+
+.modal-footer {
+  padding: 16px 24px; border-top: 1px solid var(--border); background: #f8f9fa;
+  display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+}
+.modal-btn {
+  height: 36px; padding: 0 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  font-family: var(--font-body); cursor: pointer; border: 1px solid transparent;
+  display: inline-flex; align-items: center; gap: 7px; transition: all 0.18s ease;
+}
+.modal-btn svg { width: 14px; height: 14px; }
+.modal-btn.approve {
+  background: rgba(22,163,74,0.1); color: #15803d; border-color: rgba(22,163,74,0.25);
+}
+.modal-btn.approve:hover { background: rgba(22,163,74,0.18); border-color: rgba(22,163,74,0.4); box-shadow: 0 2px 8px rgba(22,163,74,0.15); }
+.modal-btn.flag {
+  background: rgba(245,158,11,0.1); color: #b45309; border-color: rgba(245,158,11,0.25);
+}
+.modal-btn.flag:hover { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.4); box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+.modal-btn.cancel {
+  background: #fff; color: var(--muted-fg); border-color: var(--border);
+}
+.modal-btn.cancel:hover { background: #f3f4f6; color: var(--fg); }
+
+/* ═══ Recon Row Checkbox ═══ */
+.recon-check { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+.recon-select-col { width: 40px; text-align: center; }
+
+/* ═══ Active filter chip ═══ */
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 5px; background: rgba(240,75,35,0.08);
+  color: var(--primary); border: 1px solid rgba(240,75,35,0.2); border-radius: 20px;
+  padding: 3px 10px 3px 12px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.filter-chip button { background: none; border: none; cursor: pointer; color: var(--primary); padding: 0; display: flex; }
+.filter-chip button svg { width: 11px; height: 11px; }
+.active-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; min-height: 0; }
+
+/* ═══ Report Stat Cards ═══ */
+.report-stat-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; display: flex; align-items: center; gap: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: box-shadow 0.2s, transform 0.2s;
+}
+.report-stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); transform: translateY(-1px); }
+.report-stat-icon {
+  width: 44px; height: 44px; border-radius: 11px; display: flex;
+  align-items: center; justify-content: center; flex-shrink: 0;
+}
+.report-stat-value {
+  font-family: var(--font-display); font-size: 28px; font-weight: 800;
+  color: var(--fg); line-height: 1;
+}
+.report-stat-label {
+  font-size: 12px; font-weight: 600; color: var(--muted-fg);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+}
+
+/* ═══ Customer Profiles ═══ */
+.cust-stat {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.cust-stat-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.cust-stat-val {
+  font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--fg); line-height: 1;
+}
+.cust-stat-lbl {
+  font-size: 11.5px; font-weight: 600; color: var(--muted-fg);
+  text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px;
+}
+
+/* Customer card grid */
+.cust-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
+}
+.cust-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  padding: 20px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.cust-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,0.08); transform: translateY(-2px); }
+.cust-card-top { display: flex; align-items: center; gap: 14px; }
+.cust-avatar {
+  width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 16px; color: #fff;
+}
+.cust-card-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--fg); }
+.cust-card-id { font-size: 11px; color: var(--muted-fg); margin-top: 2px; }
+.cust-status-badge {
+  margin-left: auto; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  flex-shrink: 0;
+}
+.cust-status-active { background: rgba(22,163,74,0.1); color: #15803d; border: 1px solid rgba(22,163,74,0.2); }
+.cust-status-inactive { background: rgba(245,158,11,0.1); color: #b45309; border: 1px solid rgba(245,158,11,0.2); }
+
+.cust-card-divider { height: 1px; background: var(--border); }
+
+.cust-card-info { display: flex; flex-direction: column; gap: 8px; }
+.cust-info-row {
+  display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted-fg);
+}
+.cust-info-row svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted-fg); opacity: 0.7; }
+.cust-info-row span { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cust-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 2px; }
+.cust-txn-count { font-size: 12px; color: var(--muted-fg); font-weight: 500; }
+.cust-txn-count strong { color: var(--fg); font-weight: 700; }
+.cust-card-actions { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<div id="sidebarTooltip"></div>
+<div class="app">
+
+  <!-- ═══ Sidebar ═══ -->
+  <nav class="sidebar" id="sidebar">
+
+    <!-- Logo + Toggle -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-full">
+        <img src="logo.png" alt="SureWerx" />
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+
+    <!-- OPERATIONS -->
+    <div class="sidebar-group-label">Operations</div>
+    <ul class="sidebar-nav" id="mainNav">
+      <li><a href="#" data-page="dashboard" data-tooltip="Dashboard" class="active">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-label">Dashboard</span></a></li>
+    </ul>
+
+    <div class="sidebar-group-divider"></div>
+
+    <!-- BANK DATA -->
+    <div class="sidebar-group-label">Bank Data</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" data-page="ingestion" data-tooltip="Ingestion Tracker">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        <span class="nav-label">Ingestion Tracker</span></a></li>
+      <li><a href="#" data-page="reconciliation" data-tooltip="Reconciliation & Review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+        <span class="nav-label">Reconciliation</span></a></li>
+    </ul>
+
+    <div class="sidebar-group-divider"></div>
+
+    <!-- DOCUMENTS -->
+    <div class="sidebar-group-label">Documents</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" data-page="reports" data-tooltip="HVCR Reports">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12h4"/><path d="M10 16h4"/></svg>
+        <span class="nav-label">HVCR Reports</span></a></li>
+    </ul>
+
+    <div class="sidebar-group-divider"></div>
+
+    <!-- MANAGEMENT -->
+    <div class="sidebar-group-label">Management</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" data-page="customers" data-tooltip="Customer Profiles">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-label">Customer Profiles</span></a></li>
+    </ul>
+
+    <div class="sidebar-group-divider"></div>
+
+    <!-- SYSTEM -->
+    <div class="sidebar-group-label">System</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" data-page="configuration" data-tooltip="Configuration Rules">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="nav-label">Configuration Rules</span></a></li>
+      <li><a href="#" data-page="audit" data-tooltip="Audit Logs">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span class="nav-label">Audit Logs</span></a></li>
+    </ul>
+
+    <!-- Collapsed icon card (shown only when collapsed) -->
+    <div class="sidebar-icon-card" id="sidebarIconCard">
+      <a href="#" data-page="dashboard" data-tooltip="Dashboard" class="active">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </a>
+      <div class="card-divider"></div>
+      <a href="#" data-page="ingestion" data-tooltip="Ingestion Tracker">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+      </a>
+      <a href="#" data-page="reconciliation" data-tooltip="Reconciliation & Review">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+      </a>
+      <div class="card-divider"></div>
+      <a href="#" data-page="reports" data-tooltip="HVCR Reports">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12h4"/><path d="M10 16h4"/></svg>
+      </a>
+      <div class="card-divider"></div>
+      <a href="#" data-page="customers" data-tooltip="Customer Profiles">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </a>
+      <div class="card-divider"></div>
+      <a href="#" data-page="configuration" data-tooltip="Configuration Rules">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </a>
+      <a href="#" data-page="audit" data-tooltip="Audit Logs">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <a href="#">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        <span class="nav-label">Sign Out</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ═══ Main ═══ -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-search">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" placeholder="Search anything..." />
+      </div>
+      <button class="topbar-bell">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="dot"></span>
+      </button>
+      <div class="topbar-avatar">JD</div>
+    </header>
+
+    <div class="content">
+
+      <!-- ════ DASHBOARD ════ -->
+      <div class="page active" id="page-dashboard">
+        <h1 class="page-header">Dashboard</h1>
+        <p class="page-subtitle">Daily overview of remittance & reconciliation activity</p>
+
+        <div class="metrics-grid">
+          <div class="metric-card animate-in">
+            <div class="metric-card-top">
+              <div>
+                <div class="metric-card-label">Emails Fetched</div>
+                <div class="metric-card-value">245</div>
+                <div class="metric-card-trend up">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                  12% vs yesterday
+                </div>
+              </div>
+              <div class="metric-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card animate-in delay-1">
+            <div class="metric-card-top">
+              <div>
+                <div class="metric-card-label">Matched</div>
+                <div class="metric-card-value">189</div>
+                <div class="metric-card-trend up">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                  8% vs yesterday
+                </div>
+              </div>
+              <div class="metric-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card animate-in delay-2">
+            <div class="metric-card-top">
+              <div>
+                <div class="metric-card-label">Flagged</div>
+                <div class="metric-card-value">23</div>
+                <div class="metric-card-trend down">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  4% vs yesterday
+                </div>
+              </div>
+              <div class="metric-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card animate-in delay-3">
+            <div class="metric-card-top">
+              <div>
+                <div class="metric-card-label">Match Rate</div>
+                <div class="metric-card-value">94%</div>
+                <div class="metric-card-trend up">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                  2% vs last week
+                </div>
+              </div>
+              <div class="metric-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="card animate-in delay-4">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px 0;">
+              <div class="card-title" style="padding:0;margin:0;" id="chartTitle">Weekly Match Rate</div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="chartTrend" style="font-size:12px;font-weight:600;color:var(--success);background:rgba(22,163,74,0.08);border:1px solid rgba(22,163,74,0.2);padding:3px 10px;border-radius:20px;">↑ +2.1% this week</span>
+                <div class="chart-toggle" id="chartToggle">
+                  <button class="chart-toggle-btn active" data-mode="daily">Daily</button>
+                  <button class="chart-toggle-btn" data-mode="weekly">Weekly</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-container" id="chart"></div>
+          </div>
+          <div class="card animate-in delay-5" style="padding:0;overflow:hidden;">
+            <!-- Card header -->
+            <div class="sync-card-header">
+              <div>
+                <div class="sync-card-title">System Sync Status</div>
+                <div class="sync-card-sub">All systems operational</div>
+              </div>
+              <span class="sync-all-ok">
+                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                All Active
+              </span>
+            </div>
+            <!-- Items -->
+            <div class="sync-list">
+              <div class="sync-item2">
+                <div class="sync-item2-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                </div>
+                <div class="sync-item2-body">
+                  <div class="sync-item2-name">Email Connector</div>
+                  <div class="sync-item2-time">2 min ago</div>
+                </div>
+                <span class="sync-item2-badge">Active</span>
+              </div>
+              <div class="sync-item2">
+                <div class="sync-item2-icon" style="background:rgba(16,185,129,0.1);color:#10b981;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/></svg>
+                </div>
+                <div class="sync-item2-body">
+                  <div class="sync-item2-name">SharePoint Sync</div>
+                  <div class="sync-item2-time">5 min ago</div>
+                </div>
+                <span class="sync-item2-badge">Active</span>
+              </div>
+              <div class="sync-item2">
+                <div class="sync-item2-icon" style="background:rgba(240,75,35,0.1);color:var(--primary);">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>
+                </div>
+                <div class="sync-item2-body">
+                  <div class="sync-item2-name">Bank File Import</div>
+                  <div class="sync-item2-time">12 min ago</div>
+                </div>
+                <span class="sync-item2-badge">Active</span>
+              </div>
+              <div class="sync-item2" style="border-bottom:none;">
+                <div class="sync-item2-icon" style="background:rgba(168,85,247,0.1);color:#a855f7;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+                </div>
+                <div class="sync-item2-body">
+                  <div class="sync-item2-name">SAP Export</div>
+                  <div class="sync-item2-time">18 min ago</div>
+                </div>
+                <span class="sync-item2-badge">Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="card">
+            <div class="card-title">Recent Reconciliation Activity</div>
+            <table class="data-table" id="dashReconTable">
+              <thead><tr><th style="white-space:nowrap">Transaction ID</th><th>Customer</th><th style="white-space:nowrap">Remittance Amt</th><th style="white-space:nowrap">Bank Amt</th><th>Confidence</th><th>Status</th><th style="width:110px;white-space:nowrap">Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div style="display:flex;justify-content:center;padding:14px 24px;border-top:1px solid var(--border);">
+              <a href="#" data-page="reconciliation" style="font-size:13px;font-weight:600;color:var(--primary);text-decoration:none;display:flex;align-items:center;gap:6px;">
+                View All Transactions
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ INGESTION ════ -->
+      <div class="page" id="page-ingestion">
+        <h1 class="page-header">Ingestion Tracker</h1>
+        <p class="page-subtitle">Tracks incoming data entering the system</p>
+        <div class="section">
+          <div class="recon-toolbar">
+            <div class="search-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Search files or sources..." id="ingestionSearch" />
+            </div>
+            <select class="filter-select" id="ingestionSourceFilter">
+              <option value="">All Sources</option>
+              <option value="Email">Email</option>
+              <option value="SharePoint">SharePoint</option>
+            </select>
+            <select class="filter-select" id="ingestionStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Fetched">Fetched</option>
+              <option value="Processing">Processing</option>
+              <option value="Completed">Completed</option>
+              <option value="Failed">Failed</option>
+            </select>
+            <select class="filter-select" id="ingestionDateFilter">
+              <option value="">All Dates</option>
+              <option value="Sep 10">Sep 10</option>
+              <option value="Sep 09">Sep 09</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="ingestionClearFilters">✕ Clear</button>
+          </div>
+          <div class="active-filters" id="ingestionActiveFilters"></div>
+        </div>
+        <div class="section">
+          <div class="card">
+            <table class="data-table" id="ingestionTable">
+              <thead><tr><th>Date/Time</th><th>Source</th><th>File / Email</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <div class="status-legend">
+            <div class="status-legend-item fetched">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <div><p>Fetched</p><p>File downloaded and stored</p></div>
+            </div>
+            <div class="status-legend-item processing">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              <div><p>Processing</p><p>Reconciliation running</p></div>
+            </div>
+            <div class="status-legend-item completed">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div><p>Completed</p><p>Ready for review</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ RECONCILIATION ════ -->
+      <div class="page" id="page-reconciliation">
+        <div>
+          <h1 class="page-header">Reconciliation & Review</h1>
+          <p class="page-subtitle">Match, review, and approve reconciliation results</p>
+        </div>
+
+        <!-- Filters -->
+        <div class="section">
+          <div class="recon-toolbar">
+            <div class="search-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Search invoice or customer..." id="reconSearch" />
+            </div>
+            <select class="filter-select" id="reconStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Matched">Matched</option>
+              <option value="Flagged">Flagged</option>
+              <option value="Overridden">Overridden</option>
+            </select>
+            <select class="filter-select" id="reconConfFilter">
+              <option value="">All Confidence</option>
+              <option value="high">High (&ge;95%)</option>
+              <option value="mid">Medium (80–94%)</option>
+              <option value="low">Low (&lt;80%)</option>
+            </select>
+            <select class="filter-select" id="reconCustomerFilter">
+              <option value="">All Customers</option>
+              <option value="Amazon Tools">Amazon Tools</option>
+              <option value="IKEA Corp">IKEA Corp</option>
+              <option value="Walmart">Walmart</option>
+              <option value="Target Inc">Target Inc</option>
+              <option value="Costco Wholesale">Costco Wholesale</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="reconClearFilters" style="white-space:nowrap;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              Clear
+            </button>
+          </div>
+          <div class="active-filters" id="reconActiveFilters"></div>
+        </div>
+
+        <!-- Table -->
+        <div class="section">
+          <div class="card">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Transaction ID</th><th>Customer</th><th>Remittance Amt</th><th>Bank Amt</th><th>Confidence</th><th>Status</th>
+                  <th style="width:110px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reconBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ════ REPORTS ════ -->
+      <div class="page" id="page-reports">
+        <h1 class="page-header">HVCR Report Center</h1>
+        <p class="page-subtitle">Generated reconciliation reports</p>
+
+        <!-- Summary Cards -->
+        <div class="section">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+            <div class="report-stat-card">
+              <div class="report-stat-icon" style="background:rgba(22,163,74,0.1);color:#16a34a;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div>
+                <div class="report-stat-value" id="statCompleted">4</div>
+                <div class="report-stat-label">Completed</div>
+              </div>
+            </div>
+            <div class="report-stat-card">
+              <div class="report-stat-icon" style="background:rgba(240,75,35,0.1);color:#f04b23;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+              </div>
+              <div>
+                <div class="report-stat-value" id="statFailed">1</div>
+                <div class="report-stat-label">Failed</div>
+              </div>
+            </div>
+            <div class="report-stat-card">
+              <div class="report-stat-icon" style="background:rgba(240,75,35,0.1);color:var(--primary);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div>
+                <div class="report-stat-value" id="statTotal">5</div>
+                <div class="report-stat-label">Total Reports</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="section">
+          <div class="recon-toolbar">
+            <div class="search-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Search by Run ID..." id="reportSearch" />
+            </div>
+            <select class="filter-select" id="reportStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Completed">Completed</option>
+              <option value="Failed">Failed</option>
+              <option value="Processing">Processing</option>
+            </select>
+            <select class="filter-select" id="reportMonthFilter">
+              <option value="">All Dates</option>
+              <option value="Sep">September</option>
+              <option value="Aug">August</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="reportClearFilters">✕ Clear</button>
+          </div>
+          <div class="active-filters" id="reportActiveFilters"></div>
+        </div>
+
+        <!-- Table -->
+        <div class="section">
+          <div class="card">
+            <table class="data-table" id="reportTable">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Records</th>
+                  <th style="width:110px">Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ CUSTOMERS ════ -->
+      <div class="page" id="page-customers">
+
+        <!-- Header -->
+        <div class="flex-between">
+          <div>
+            <h1 class="page-header">Customer Profiles</h1>
+            <p class="page-subtitle">Manage customer directory and sender mappings</p>
+          </div>
+          <button class="btn btn-primary" id="addCustomerBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+            Add Customer
+          </button>
+        </div>
+
+        <!-- Stat row -->
+        <div class="section">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+            <div class="cust-stat">
+              <div class="cust-stat-icon" style="background:rgba(59,130,246,0.1);color:#3b82f6;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div><div class="cust-stat-val" id="cstatTotal">5</div><div class="cust-stat-lbl">Total Customers</div></div>
+            </div>
+            <div class="cust-stat">
+              <div class="cust-stat-icon" style="background:rgba(22,163,74,0.1);color:#16a34a;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div><div class="cust-stat-val" id="cstatActive">4</div><div class="cust-stat-lbl">Active</div></div>
+            </div>
+            <div class="cust-stat">
+              <div class="cust-stat-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+              </div>
+              <div><div class="cust-stat-val" id="cstatInactive">1</div><div class="cust-stat-lbl">Inactive</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="section">
+          <div class="recon-toolbar">
+            <div class="search-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Search customers..." id="customerSearch" />
+            </div>
+            <select class="filter-select" id="custStatusFilter">
+              <option value="">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="custClearFilters">✕ Clear</button>
+          </div>
+        </div>
+
+        <!-- Card Grid -->
+        <div class="section">
+          <div class="cust-grid" id="customerGrid"></div>
+        </div>
+      </div>
+
+      <!-- ════ CONFIGURATION ════ -->
+      <div class="page" id="page-configuration">
+
+        <div class="flex-between">
+          <div>
+            <h1 class="page-header">Configuration & Rules</h1>
+            <p class="page-subtitle">System settings, schedules and access control</p>
+          </div>
+          <button class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            Save Changes
+          </button>
+        </div>
+
+        <div class="section">
+          <div class="cfg-layout">
+
+            <!-- LEFT COL -->
+            <div style="display:flex;flex-direction:column;gap:18px;">
+
+              <!-- Schedule -->
+              <div class="cfg-panel">
+                <div class="cfg-panel-header">
+                  <div class="cfg-panel-header-left">
+                    <div class="cfg-panel-icon" style="background:rgba(240,75,35,0.1);color:var(--primary);">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                    <div>
+                      <div class="cfg-panel-title">Scheduled Runs</div>
+                      <div class="cfg-panel-subtitle">Automated reconciliation schedule</div>
+                    </div>
+                  </div>
+                  <span style="font-size:11px;background:rgba(22,163,74,0.1);color:#15803d;border:1px solid rgba(22,163,74,0.2);padding:3px 9px;border-radius:20px;font-weight:600;">● Active</span>
+                </div>
+                <div class="cfg-panel-body">
+                  <div class="cfg-schedule-row">
+                    <div class="cfg-schedule-left">
+                      <div class="cfg-schedule-dot"></div>
+                      <div>
+                        <div class="cfg-schedule-name">Morning Run</div>
+                        <div class="cfg-schedule-freq">Daily · Weekdays</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div class="cfg-schedule-time">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        08:00 AM
+                      </div>
+                      <button class="cfg-edit-btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="cfg-schedule-row">
+                    <div class="cfg-schedule-left">
+                      <div class="cfg-schedule-dot"></div>
+                      <div>
+                        <div class="cfg-schedule-name">Evening Run</div>
+                        <div class="cfg-schedule-freq">Daily · All days</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div class="cfg-schedule-time">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        05:00 PM
+                      </div>
+                      <button class="cfg-edit-btn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Matching Rules -->
+              <div class="cfg-panel">
+                <div class="cfg-panel-header">
+                  <div class="cfg-panel-header-left">
+                    <div class="cfg-panel-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6;">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+                    </div>
+                    <div>
+                      <div class="cfg-panel-title">AUTOMATION SETTINGS</div>
+                      <div class="cfg-panel-subtitle">System automation behaviour</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="cfg-panel-body">
+                  <div class="cfg-rules-row" style="cursor:default;">
+                    <div><div class="cfg-rules-label">Notify on Failure</div><div class="cfg-rules-sub">Send email alert on run failure</div></div>
+                    <div class="cfg-toggle">
+                      <div class="cfg-toggle-track on" onclick="this.classList.toggle('on')"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- RIGHT COL -->
+            <div class="cfg-panel" style="align-self:start;">
+              <div class="cfg-panel-header">
+                <div class="cfg-panel-header-left">
+                  <div class="cfg-panel-icon" style="background:rgba(14,165,233,0.1);color:#0ea5e9;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  </div>
+                  <div>
+                    <div class="cfg-panel-title">Timezone Settings</div>
+                    <div class="cfg-panel-subtitle">Regional timezone configuration</div>
+                  </div>
+                </div>
+              </div>
+              <div class="cfg-panel-body" style="padding:12px 16px;">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+                      <span style="font-size:15px;">🇺🇸</span>
+                      <span class="cfg-rules-label">United States</span>
+                    </div>
+                    <select class="filter-select" style="width:100%;">
+                      <option value="" disabled selected>Select timezone</option>
+                      <option>Eastern Time (ET) — UTC−5/−4</option>
+                      <option>Central Time (CT) — UTC−6/−5</option>
+                      <option>Mountain Time (MT) — UTC−7/−6</option>
+                      <option>Pacific Time (PT) — UTC−8/−7</option>
+                      <option>Alaska Time (AKT) — UTC−9/−8</option>
+                      <option>Hawaii Time (HT) — UTC−10</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+                      <span style="font-size:15px;">🇨🇦</span>
+                      <span class="cfg-rules-label">Canada</span>
+                    </div>
+                    <select class="filter-select" style="width:100%;">
+                      <option value="" disabled selected>Select timezone</option>
+                      <option>Eastern Time (ET) — UTC−5/−4</option>
+                      <option>Central Time (CT) — UTC−6/−5</option>
+                      <option>Mountain Time (MT) — UTC−7/−6</option>
+                      <option>Pacific Time (PT) — UTC−8/−7</option>
+                      <option>Atlantic Time (AT) — UTC−4/−3</option>
+                      <option>Newfoundland Time (NT) — UTC−3:30/−2:30</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ AUDIT ════ -->
+      <div class="page" id="page-audit">
+
+        <!-- Page header -->
+        <div class="flex-between" style="margin-bottom:20px;">
+          <div>
+            <h1 class="page-header">Audit Logs</h1>
+            <p class="page-subtitle">System activity history — read-only</p>
+          </div>
+          <div class="read-only-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Read-only
+          </div>
+        </div>
+
+        <!-- Unified card -->
+        <div class="audit-card-wrap">
+
+          <!-- Toolbar row -->
+          <div class="audit-bar">
+            <div class="search-wrap" style="flex:1;max-width:260px;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Search logs..." id="auditSearch" />
+            </div>
+            <select id="auditTypeFilter" class="filter-select">
+              <option value="">All Types</option>
+              <option value="approve">Approval</option>
+              <option value="flag">Flag</option>
+              <option value="override">Override</option>
+              <option value="config">Config</option>
+              <option value="system">System</option>
+            </select>
+            <select id="auditUserFilter" class="filter-select">
+              <option value="">All Users</option>
+              <option value="John">John</option>
+              <option value="Sarah">Sarah</option>
+              <option value="Admin">Admin</option>
+              <option value="System">System</option>
+            </select>
+            <select id="auditDateFilter" class="filter-select">
+              <option value="">All Dates</option>
+              <option value="Today">Today</option>
+              <option value="Yesterday">Yesterday</option>
+            </select>
+            <div style="flex:1;"></div>
+            <span id="auditCount" class="audit-count-badge"></span>
+          </div>
+
+          <!-- Column header -->
+          <div class="audit-col-header">
+            <div>Time</div>
+            <div>User</div>
+            <div>Action</div>
+          </div>
+
+          <!-- Rows -->
+          <div id="auditLogList"></div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Review Modal -->
+<div class="modal-overlay" id="txReviewOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-header-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div>
+          <div class="modal-title">Transaction Review</div>
+          <div class="modal-subtitle">Review details before taking action</div>
+        </div>
+      </div>
+      <button class="modal-close" id="txReviewClose" title="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-section-label">Transaction Details</div>
+      <div class="review-grid">
+        <div class="review-field">
+          <div class="review-field-label">Transaction ID</div>
+          <div class="review-field-value mono-sm" id="txId">—</div>
+        </div>
+        <div class="review-field">
+          <div class="review-field-label">Customer</div>
+          <div class="review-field-value" id="txCustomer">—</div>
+        </div>
+        <div class="review-field">
+          <div class="review-field-label">Remittance Amt</div>
+          <div class="review-field-value amount" id="txRem">—</div>
+        </div>
+        <div class="review-field">
+          <div class="review-field-label">Bank Amt</div>
+          <div class="review-field-value amount" id="txBank">—</div>
+        </div>
+        <div class="review-field">
+          <div class="review-field-label">Confidence</div>
+          <div id="txConfBadge">—</div>
+        </div>
+        <div class="review-field">
+          <div class="review-field-label">Status</div>
+          <div id="txStatusBadge">—</div>
+        </div>
+      </div>
+
+      <div class="modal-section-label">Remark <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:var(--muted-fg)">(Optional)</span></div>
+      <textarea class="review-remark-area" id="txRemark"
+        placeholder="e.g. This payment does not belong to this invoice…"></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="modal-btn cancel" id="txCancelBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        Cancel
+      </button>
+      <button class="modal-btn flag" id="txFlagBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>
+        Flag
+      </button>
+      <button class="modal-btn approve" id="txApproveBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Approve
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SVG Icon Templates ──
+const icons = {
+  check: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  flag: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`,
+  edit: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+  trash: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`,
+  download: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+  eye: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  chevronUp: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
+  minus: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" x2="19" y1="12" y2="12"/></svg>`,
+  checkSmall: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  alertSmall: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>`,
+  xSmall: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  loaderSmall: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`,
+};
+
+// ── Navigation ──
+document.querySelectorAll('[data-page]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const page = link.dataset.page;
+    // Sync active on both nav sets
+    document.querySelectorAll('[data-page]').forEach(a => a.classList.remove('active'));
+    document.querySelectorAll(`[data-page="${page}"]`).forEach(a => a.classList.add('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+  });
+});
+
+// ── Sidebar Toggle ──
+document.getElementById('sidebarToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+});
+
+// ── Sidebar Icon Tooltips ──
+const tip = document.getElementById('sidebarTooltip');
+document.getElementById('sidebarIconCard').querySelectorAll('a[data-tooltip]').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    if (!document.getElementById('sidebar').classList.contains('collapsed')) return;
+    const rect = el.getBoundingClientRect();
+    tip.textContent = el.dataset.tooltip;
+    tip.style.left = (rect.right + 12) + 'px';
+    tip.style.top  = (rect.top + rect.height / 2) + 'px';
+    tip.style.opacity = '1';
+  });
+  el.addEventListener('mouseleave', () => { tip.style.opacity = '0'; });
+});
+
+// ── Chart ──
+(function() {
+  const datasets = {
+    weekly: {
+      title: 'Weekly Match Rate',
+      trend: '↑ +2.1% this week',
+      trendColor: 'var(--success)',
+      trendBg: 'rgba(22,163,74,0.08)',
+      trendBorder: 'rgba(22,163,74,0.2)',
+      data: [
+        { label: 'Mon', val: 88 }, { label: 'Tue', val: 91 },
+        { label: 'Wed', val: 87 }, { label: 'Thu', val: 93 },
+        { label: 'Fri', val: 95 }, { label: 'Sat', val: 92 },
+        { label: 'Sun', val: 94 },
+      ],
+    },
+    daily: {
+      title: 'Daily Match Rate',
+      trend: '↑ +1.4% today',
+      trendColor: 'var(--success)',
+      trendBg: 'rgba(22,163,74,0.08)',
+      trendBorder: 'rgba(22,163,74,0.2)',
+      data: [
+        { label: '8AM',  val: 82 }, { label: '9AM',  val: 86 },
+        { label: '10AM', val: 89 }, { label: '11AM', val: 91 },
+        { label: '12PM', val: 88 }, { label: '1PM',  val: 93 },
+        { label: '2PM',  val: 95 }, { label: '3PM',  val: 92 },
+        { label: '4PM',  val: 94 }, { label: '5PM',  val: 90 },
+      ],
+    },
+  };
+
+  const yLabels   = [80, 85, 90, 95, 100];
+  const minVal    = 80, maxVal = 100, chartHeight = 220;
+
+  function renderChart(mode) {
+    const ds   = datasets[mode];
+    const data = ds.data;
+    const peakIdx = data.reduce((m, d, i) => d.val > data[m].val ? i : m, 0);
+
+    // Update header
+    document.getElementById('chartTitle').textContent = ds.title;
+    const trendEl = document.getElementById('chartTrend');
+    trendEl.textContent = ds.trend;
+    trendEl.style.color        = ds.trendColor;
+    trendEl.style.background   = ds.trendBg;
+    trendEl.style.borderColor  = ds.trendBorder;
+
+    const wrap = document.getElementById('chart');
+    wrap.innerHTML = `
+      <div class="bar-chart-wrap">
+        <div class="bar-chart-y">
+          ${yLabels.map(l => `<span>${l}%</span>`).join('')}
+        </div>
+        <div class="bar-chart-body">
+          <div class="bar-chart-inner" id="barInner"></div>
+          <div class="bar-chart-x" id="barX"></div>
+        </div>
+      </div>`;
+
+    const inner = wrap.querySelector('#barInner');
+    const xAxis = wrap.querySelector('#barX');
+
+    data.forEach((d, i) => {
+      const pct     = ((d.val - minVal) / (maxVal - minVal)) * 100;
+      const isActive = i === peakIdx;
+
+      const col = document.createElement('div');
+      col.className = 'bar-chart-col' + (isActive ? ' bar-chart-active' : '');
+
+      const bar = document.createElement('div');
+      bar.className = 'bar-chart-col-bar';
+      bar.style.height = '0px';
+      bar.innerHTML = `<div class="bar-tip">${d.val}%</div>`;
+      col.appendChild(bar);
+      inner.appendChild(col);
+
+      setTimeout(() => {
+        bar.style.height = (pct / 100 * (chartHeight - 12)) + 'px';
+      }, 60 + i * 45);
+
+      const lbl = document.createElement('span');
+      lbl.className = 'bar-chart-x-label';
+      lbl.textContent = d.label;
+      lbl.style.fontSize = data.length > 7 ? '9.5px' : '';
+      if (isActive) lbl.style.cssText += 'color:var(--primary);font-weight:700;';
+      xAxis.appendChild(lbl);
+    });
+  }
+
+  let currentMode = 'daily';
+  renderChart(currentMode);
+
+  document.getElementById('chartToggle').addEventListener('click', e => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn || btn.dataset.mode === currentMode) return;
+    currentMode = btn.dataset.mode;
+    document.querySelectorAll('.chart-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === currentMode));
+    renderChart(currentMode);
+  });
+})();
+
+// ── Dashboard Recent Activity (rendered after reconStatusBadge is defined below) ──
+const dashData = [
+  { id: "INV1023", customer: "Amazon Tools",    rem: 1200, bank: 1200, conf: 95,  status: "Matched"    },
+  { id: "INV1024", customer: "IKEA Corp",        rem: 890,  bank: 900,  conf: 82,  status: "Flagged"    },
+  { id: "INV1025", customer: "Walmart",          rem: 450,  bank: 450,  conf: 100, status: "Matched"    },
+  { id: "INV1026", customer: "Target Inc",       rem: 2300, bank: 2300, conf: 97,  status: "Overridden" },
+  { id: "INV1027", customer: "Costco Wholesale", rem: 670,  bank: 650,  conf: 75,  status: "Flagged"    },
+];
+
+// ── Ingestion ──
+const ingestionData = [
+  { time: "10:05 AM", date: "Sep 10", source: "Email",      file: "Remittance_102",   status: "Processing" },
+  { time: "10:02 AM", date: "Sep 10", source: "SharePoint", file: "Bank_File_Sep10",  status: "Completed"  },
+  { time: "09:58 AM", date: "Sep 10", source: "Email",      file: "Remittance_101",   status: "Completed"  },
+  { time: "09:45 AM", date: "Sep 10", source: "Email",      file: "Remittance_100",   status: "Completed"  },
+  { time: "09:30 AM", date: "Sep 09", source: "SharePoint", file: "Bank_File_Sep09",  status: "Completed"  },
+  { time: "09:15 AM", date: "Sep 09", source: "Email",      file: "Remittance_099",   status: "Fetched"    },
+];
+const statusBadge = { Fetched: 'badge-warning', Processing: 'badge-info', Completed: 'badge-success', Failed: 'badge-error' };
+const statusIcon = { Fetched: icons.alertSmall, Processing: icons.loaderSmall, Completed: icons.checkSmall, Failed: icons.xSmall };
+
+function renderIngestion() {
+  const search  = (document.getElementById('ingestionSearch')?.value  || '').toLowerCase();
+  const source  = document.getElementById('ingestionSourceFilter')?.value || '';
+  const status  = document.getElementById('ingestionStatusFilter')?.value || '';
+  const date    = document.getElementById('ingestionDateFilter')?.value   || '';
+
+  document.querySelector('#ingestionTable tbody').innerHTML = ingestionData
+    .filter(d => {
+      if (search && !d.file.toLowerCase().includes(search) && !d.source.toLowerCase().includes(search)) return false;
+      if (source && d.source !== source) return false;
+      if (status && d.status !== status) return false;
+      if (date   && d.date   !== date)   return false;
+      return true;
+    })
+    .map(d => `<tr>
+      <td class="muted">${d.date ? d.date + ' · ' : ''}${d.time}</td>
+      <td>${d.source}</td>
+      <td class="bold">${d.file}</td>
+      <td><span class="badge ${statusBadge[d.status]}">${statusIcon[d.status]} ${d.status}</span></td>
+    </tr>`)
+    .join('');
+
+  renderIngestionChips();
+}
+
+function renderIngestionChips() {
+  const source  = document.getElementById('ingestionSourceFilter')?.value || '';
+  const status  = document.getElementById('ingestionStatusFilter')?.value || '';
+  const date    = document.getElementById('ingestionDateFilter')?.value   || '';
+  const chips = [];
+  if (source) chips.push({ label: source, clear: () => { document.getElementById('ingestionSourceFilter').value = ''; renderIngestion(); } });
+  if (status) chips.push({ label: status, clear: () => { document.getElementById('ingestionStatusFilter').value = ''; renderIngestion(); } });
+  if (date)   chips.push({ label: date,   clear: () => { document.getElementById('ingestionDateFilter').value   = ''; renderIngestion(); } });
+  const container = document.getElementById('ingestionActiveFilters');
+  container.innerHTML = chips.map((c, i) => `
+    <span class="filter-chip">${c.label}
+      <button data-ichip="${i}" title="Remove filter"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </span>`).join('');
+  container.querySelectorAll('[data-ichip]').forEach(btn => {
+    btn.addEventListener('click', () => chips[+btn.dataset.ichip].clear());
+  });
+}
+
+renderIngestion();
+['ingestionSearch','ingestionSourceFilter','ingestionStatusFilter','ingestionDateFilter'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input',  renderIngestion);
+  document.getElementById(id)?.addEventListener('change', renderIngestion);
+});
+document.getElementById('ingestionClearFilters')?.addEventListener('click', () => {
+  document.getElementById('ingestionSearch').value = '';
+  document.getElementById('ingestionSourceFilter').value = '';
+  document.getElementById('ingestionStatusFilter').value = '';
+  document.getElementById('ingestionDateFilter').value = '';
+  renderIngestion();
+});
+
+// ── Reconciliation ──
+const invoices = [
+  { id: "INV1023", customer: "Amazon Tools",    rem: 1200, bank: 1200, conf: 95,  reason: "Invoice matched", status: "Matched"    },
+  { id: "INV1024", customer: "IKEA Corp",        rem: 890,  bank: 900,  conf: 82,  reason: "Date mismatch",   status: "Flagged"    },
+  { id: "INV1025", customer: "Walmart",          rem: 450,  bank: 450,  conf: 100, reason: "Exact match",     status: "Matched"    },
+  { id: "INV1026", customer: "Target Inc",       rem: 2300, bank: 2300, conf: 97,  reason: "Invoice matched", status: "Overridden" },
+  { id: "INV1027", customer: "Costco Wholesale", rem: 670,  bank: 650,  conf: 75,  reason: "Amount mismatch", status: "Flagged"    },
+];
+
+const reconStatusBadge = { Matched: 'badge-success', Flagged: 'badge-warning', Overridden: 'badge-info' };
+const reconStatusIcon  = { Matched: icons.checkSmall, Flagged: icons.alertSmall, Overridden: icons.minus };
+
+// ── Render Dashboard Recent Activity ──
+document.querySelector('#dashReconTable tbody').innerHTML = dashData.map(d => {
+  const confCls  = d.conf >= 95 ? 'badge-confidence-high' : d.conf >= 80 ? 'badge-confidence-mid' : 'badge-confidence-low';
+  const confIcon = d.conf >= 95 ? icons.chevronUp : d.conf >= 80 ? icons.minus : icons.xSmall;
+  const stCls    = reconStatusBadge[d.status] || 'badge-info';
+  const stIcon   = reconStatusIcon[d.status]  || icons.minus;
+  return `<tr>
+    <td class="mono">${d.id}</td>
+    <td>${d.customer}</td>
+    <td class="amount">$${d.rem.toLocaleString()}</td>
+    <td class="amount">$${d.bank.toLocaleString()}</td>
+    <td><span class="badge ${confCls}">${confIcon} ${d.conf}%</span></td>
+    <td><span class="badge ${stCls}">${stIcon} ${d.status}</span></td>
+    <td><div class="action-group">
+      <button class="action-btn info-tip" title="View reason"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="8.01"/><line x1="12" x2="12" y1="12" y2="16"/></svg></button>
+      <button class="action-btn view"    title="View"    onclick="rowAction('view','${d.id}')">${icons.eye}</button>
+      <button class="action-btn approve" title="Approve" onclick="rowAction('apply','${d.id}')">${icons.check}</button>
+      <button class="action-btn flag"    title="Flag"    onclick="rowAction('flag','${d.id}')">${icons.flag}</button>
+    </div></td>
+  </tr>`;
+}).join('');
+
+function renderRecon() {
+  const search   = (document.getElementById('reconSearch')?.value || '').toLowerCase();
+  const status   = document.getElementById('reconStatusFilter')?.value || '';
+  const conf     = document.getElementById('reconConfFilter')?.value || '';
+  const customer = document.getElementById('reconCustomerFilter')?.value || '';
+
+  const filtered = invoices.filter(inv => {
+    if (search && !inv.id.toLowerCase().includes(search) && !inv.customer.toLowerCase().includes(search)) return false;
+    if (status && inv.status !== status) return false;
+    if (customer && inv.customer !== customer) return false;
+    if (conf === 'high' && inv.conf < 95) return false;
+    if (conf === 'mid'  && (inv.conf < 80 || inv.conf >= 95)) return false;
+    if (conf === 'low'  && inv.conf >= 80) return false;
+    return true;
+  });
+
+  document.getElementById('reconBody').innerHTML = filtered.map(inv => {
+    const cls   = inv.conf >= 95 ? 'badge-confidence-high' : inv.conf >= 80 ? 'badge-confidence-mid' : 'badge-confidence-low';
+    const cIcon = inv.conf >= 95 ? icons.chevronUp : inv.conf >= 80 ? icons.minus : icons.xSmall;
+    const sCls  = reconStatusBadge[inv.status] || 'badge-info';
+    const sIcon = reconStatusIcon[inv.status]  || icons.minus;
+    return `<tr>
+      <td class="mono">${inv.id}</td>
+      <td class="bold">${inv.customer}</td>
+      <td class="amount">$${inv.rem.toLocaleString()}</td>
+      <td class="amount">$${inv.bank.toLocaleString()}</td>
+      <td><span class="badge ${cls}">${cIcon} ${inv.conf}%</span></td>
+      <td><span class="badge ${sCls}">${sIcon} ${inv.status}</span></td>
+      <td><div class="action-group">
+        <button class="action-btn info-tip" title="${inv.reason}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="8.01"/><line x1="12" x2="12" y1="12" y2="16"/></svg></button>
+        <button class="action-btn view"    title="View"            onclick="rowAction('view','${inv.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="action-btn approve" title="Apply / Approve" onclick="rowAction('apply','${inv.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
+        <button class="action-btn flag"    title="Flag for review" onclick="rowAction('flag','${inv.id}')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  renderActiveFilters();
+}
+
+function renderActiveFilters() {
+  const status   = document.getElementById('reconStatusFilter')?.value;
+  const conf     = document.getElementById('reconConfFilter')?.value;
+  const customer = document.getElementById('reconCustomerFilter')?.value;
+  const labels   = { high: 'High Confidence', mid: 'Medium Confidence', low: 'Low Confidence' };
+  const chips = [];
+  if (status)   chips.push({ label: status, clear: () => { document.getElementById('reconStatusFilter').value = ''; renderRecon(); } });
+  if (conf)     chips.push({ label: labels[conf], clear: () => { document.getElementById('reconConfFilter').value = ''; renderRecon(); } });
+  if (customer) chips.push({ label: customer, clear: () => { document.getElementById('reconCustomerFilter').value = ''; renderRecon(); } });
+  const container = document.getElementById('reconActiveFilters');
+  container.innerHTML = chips.map((c, i) => `
+    <span class="filter-chip">${c.label}
+      <button data-chip="${i}" title="Remove filter"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </span>`).join('');
+  container.querySelectorAll('[data-chip]').forEach(btn => {
+    btn.addEventListener('click', () => chips[+btn.dataset.chip].clear());
+  });
+}
+
+function rowAction(action, id) {
+  const inv = invoices.find(i => i.id === id);
+  if (!inv) return;
+  if (action === 'view')  { openTxReview(inv); }
+  if (action === 'apply') { inv.status = 'Matched'; renderRecon(); }
+  if (action === 'flag')  { inv.status = 'Flagged'; renderRecon(); }
+}
+
+// Wire up filters
+['reconSearch','reconStatusFilter','reconConfFilter','reconCustomerFilter'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input',  renderRecon);
+  document.getElementById(id)?.addEventListener('change', renderRecon);
+});
+document.getElementById('reconClearFilters')?.addEventListener('click', () => {
+  document.getElementById('reconSearch').value = '';
+  document.getElementById('reconStatusFilter').value = '';
+  document.getElementById('reconConfFilter').value = '';
+  document.getElementById('reconCustomerFilter').value = '';
+  renderRecon();
+});
+
+renderRecon();
+
+// ── Reports ──
+const reports = [
+  { runId: "RUN245", date: "10 Sep", month: "Sep", status: "Completed", generatedBy: "System",  records: 189 },
+  { runId: "RUN244", date: "09 Sep", month: "Sep", status: "Completed", generatedBy: "System",  records: 204 },
+  { runId: "RUN243", date: "08 Sep", month: "Sep", status: "Completed", generatedBy: "Admin",   records: 176 },
+  { runId: "RUN242", date: "07 Sep", month: "Sep", status: "Completed", generatedBy: "System",  records: 198 },
+  { runId: "RUN241", date: "06 Sep", month: "Sep", status: "Failed",    generatedBy: "System",  records: 0   },
+  { runId: "RUN240", date: "28 Aug", month: "Aug", status: "Completed", generatedBy: "Admin",   records: 211 },
+  { runId: "RUN239", date: "27 Aug", month: "Aug", status: "Completed", generatedBy: "System",  records: 195 },
+];
+
+function renderReports() {
+  const search = (document.getElementById('reportSearch')?.value || '').toLowerCase();
+  const status = document.getElementById('reportStatusFilter')?.value || '';
+  const month  = document.getElementById('reportMonthFilter')?.value  || '';
+
+  const filtered = reports.filter(r => {
+    if (search && !r.runId.toLowerCase().includes(search)) return false;
+    if (status && r.status !== status) return false;
+    if (month  && r.month  !== month)  return false;
+    return true;
+  });
+
+  const statusBadgeMap = { Completed: 'badge-success', Failed: 'badge-error', Processing: 'badge-info' };
+  const statusIconMap  = { Completed: icons.checkSmall, Failed: icons.xSmall, Processing: icons.loaderSmall };
+
+  document.querySelector('#reportTable tbody').innerHTML = filtered.map(r => `<tr>
+    <td class="mono bold">${r.runId}</td>
+    <td class="muted">${r.date}</td>
+    <td><span class="badge ${statusBadgeMap[r.status] || 'badge-info'}">${statusIconMap[r.status] || ''} ${r.status}</span></td>
+    <td class="muted">${r.records > 0 ? r.records.toLocaleString() + ' records' : '<span style="color:#f04b23">—</span>'}</td>
+    <td><div class="action-group">
+      <button class="action-btn download" title="Download Report">${icons.download}</button>
+      <button class="action-btn view"     title="View Report">${icons.eye}</button>
+      <button class="action-btn share"    title="Share Report"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+    </div></td>
+  </tr>`).join('');
+
+  // Update stat cards
+  const all = filtered.length === reports.length ? reports : filtered;
+  document.getElementById('statCompleted').textContent = reports.filter(r => r.status === 'Completed').length;
+  document.getElementById('statFailed').textContent    = reports.filter(r => r.status === 'Failed').length;
+  document.getElementById('statTotal').textContent     = reports.length;
+
+  renderReportChips();
+}
+
+function renderReportChips() {
+  const status = document.getElementById('reportStatusFilter')?.value || '';
+  const month  = document.getElementById('reportMonthFilter')?.value  || '';
+  const chips = [];
+  if (status) chips.push({ label: status, clear: () => { document.getElementById('reportStatusFilter').value = ''; renderReports(); } });
+  if (month)  chips.push({ label: month,  clear: () => { document.getElementById('reportMonthFilter').value  = ''; renderReports(); } });
+  const container = document.getElementById('reportActiveFilters');
+  container.innerHTML = chips.map((c, i) => `
+    <span class="filter-chip">${c.label}
+      <button data-rchip="${i}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </span>`).join('');
+  container.querySelectorAll('[data-rchip]').forEach(btn => btn.addEventListener('click', () => chips[+btn.dataset.rchip].clear()));
+}
+
+renderReports();
+['reportSearch','reportStatusFilter','reportMonthFilter'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input',  renderReports);
+  document.getElementById(id)?.addEventListener('change', renderReports);
+});
+document.getElementById('reportClearFilters')?.addEventListener('click', () => {
+  document.getElementById('reportSearch').value = '';
+  document.getElementById('reportStatusFilter').value = '';
+  document.getElementById('reportMonthFilter').value = '';
+  renderReports();
+});
+
+// ── Customers ──
+const customers = [
+  { id: 'C001', name: 'Amazon Tools',    email: 'billing@amazon.com',      phone: '+1 206-555-0100', txns: 48, status: 'Active',   color: '#3b82f6' },
+  { id: 'C002', name: 'IKEA Corp',       email: 'payments@ikea.com',       phone: '+1 888-555-0122', txns: 31, status: 'Active',   color: '#8b5cf6' },
+  { id: 'C003', name: 'Walmart',         email: 'remittance@walmart.com',  phone: '+1 479-555-0133', txns: 67, status: 'Active',   color: '#16a34a' },
+  { id: 'C004', name: 'Target Inc',      email: 'finance@target.com',      phone: '+1 612-555-0144', txns: 22, status: 'Inactive', color: '#f59e0b' },
+  { id: 'C005', name: 'Costco Wholesale',email: 'ap@costco.com',           phone: '+1 425-555-0155', txns: 39, status: 'Active',   color: '#f04b23' },
+];
+
+function custInitials(name) {
+  return name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+}
+
+function renderCustomers() {
+  const search = (document.getElementById('customerSearch')?.value || '').toLowerCase();
+  const status = document.getElementById('custStatusFilter')?.value || '';
+
+  const filtered = customers.filter(c => {
+    if (search && !c.name.toLowerCase().includes(search) && !c.email.toLowerCase().includes(search)) return false;
+    if (status && c.status !== status) return false;
+    return true;
+  });
+
+  document.getElementById('cstatTotal').textContent    = customers.length;
+  document.getElementById('cstatActive').textContent   = customers.filter(c => c.status === 'Active').length;
+  document.getElementById('cstatInactive').textContent = customers.filter(c => c.status === 'Inactive').length;
+
+  document.getElementById('customerGrid').innerHTML = filtered.map(c => `
+    <div class="cust-card">
+      <div class="cust-card-top">
+        <div class="cust-avatar" style="background:${c.color};">${custInitials(c.name)}</div>
+        <div>
+          <div class="cust-card-name">${c.name}</div>
+          <div class="cust-card-id">${c.id}</div>
+        </div>
+        <span class="cust-status-badge ${c.status === 'Active' ? 'cust-status-active' : 'cust-status-inactive'}">
+          ${c.status === 'Active' ? '● Active' : '● Inactive'}
+        </span>
+      </div>
+      <div class="cust-card-divider"></div>
+      <div class="cust-card-info">
+        <div class="cust-info-row">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>${c.email}</span>
+        </div>
+        <div class="cust-info-row">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.08 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>${c.phone}</span>
+        </div>
+      </div>
+      <div class="cust-card-footer">
+        <span class="cust-txn-count"><strong>${c.txns}</strong> transactions</span>
+        <div class="cust-card-actions">
+          <button class="action-btn view"   title="View">${icons.eye}</button>
+          <button class="action-btn edit"   title="Edit">${icons.edit}</button>
+          <button class="action-btn delete" title="Delete">${icons.trash}</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+renderCustomers();
+['customerSearch','custStatusFilter'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input',  renderCustomers);
+  document.getElementById(id)?.addEventListener('change', renderCustomers);
+});
+document.getElementById('custClearFilters')?.addEventListener('click', () => {
+  document.getElementById('customerSearch').value = '';
+  document.getElementById('custStatusFilter').value = '';
+  renderCustomers();
+});
+
+// ── Audit ──
+const logs = [
+  { time:"10:20 AM", date:"Today",     user:"John",   type:"approve", action:"Approved",        detail:"INV1023 matched and approved" },
+  { time:"10:18 AM", date:"Today",     user:"Sarah",  type:"override",action:"Manual Override",  detail:"INV1024 manually overridden" },
+  { time:"09:55 AM", date:"Today",     user:"Admin",  type:"config",  action:"Rule Updated",     detail:"Updated Customer Rule settings" },
+  { time:"09:40 AM", date:"Today",     user:"John",   type:"flag",    action:"Flagged",          detail:"INV1027 flagged for review" },
+  { time:"09:30 AM", date:"Today",     user:"System", type:"system",  action:"Ingestion Run",    detail:"Ingestion run completed successfully" },
+  { time:"09:00 AM", date:"Today",     user:"System", type:"system",  action:"Sync",             detail:"SharePoint sync completed" },
+  { time:"08:00 AM", date:"Today",     user:"System", type:"system",  action:"Scheduled Run",    detail:"Morning run triggered" },
+  { time:"04:45 PM", date:"Yesterday", user:"Sarah",  type:"approve", action:"Approved",         detail:"INV1019 bulk approved — 12 records" },
+  { time:"03:20 PM", date:"Yesterday", user:"John",   type:"flag",    action:"Flagged",           detail:"INV1018 flagged — duplicate detected" },
+  { time:"02:00 PM", date:"Yesterday", user:"Admin",  type:"config",  action:"Access Control",   detail:"Viewer role permissions modified" },
+  { time:"12:30 PM", date:"Yesterday", user:"System", type:"system",  action:"Evening Run",      detail:"Processed 312 remittance records" },
+];
+const auditTypeCfg = {
+  approve:  { color:"#10b981", bg:"rgba(16,185,129,0.12)", label:"Approval",  icon:'<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
+  flag:     { color:"#f59e0b", bg:"rgba(245,158,11,0.12)",  label:"Flag",      icon:'<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>' },
+  override: { color:"#a855f7", bg:"rgba(168,85,247,0.12)", label:"Override",  icon:'<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>' },
+  config:   { color:"#f04b23", bg:"rgba(240,75,35,0.12)",  label:"Config",    icon:'<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>' },
+  system:   { color:"#3b82f6", bg:"rgba(59,130,246,0.12)", label:"System",    icon:'<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>' },
+};
+const auditUserColor = {};
+function renderAudit() {
+  const search = (document.getElementById('auditSearch')?.value || '').toLowerCase();
+  const typeF  = document.getElementById('auditTypeFilter')?.value || '';
+  const userF  = document.getElementById('auditUserFilter')?.value || '';
+  const dateF  = document.getElementById('auditDateFilter')?.value || '';
+  const filtered = logs.filter(l => {
+    const matchSearch = !search || l.user.toLowerCase().includes(search) || l.action.toLowerCase().includes(search) || l.detail.toLowerCase().includes(search);
+    const matchType   = !typeF || l.type === typeF;
+    const matchUser   = !userF || l.user === userF;
+    const matchDate   = !dateF || l.date === dateF;
+    return matchSearch && matchType && matchUser && matchDate;
+  });
+  const count = document.getElementById('auditCount');
+  if (count) count.textContent = `${filtered.length} event${filtered.length !== 1 ? 's' : ''}`;
+  const list = document.getElementById('auditLogList');
+  if (!filtered.length) {
+    list.innerHTML = '<div style="padding:56px;text-align:center;color:var(--muted-fg);font-size:14px;">No matching events</div>';
+    return;
+  }
+  // Group by date
+  const groups = {};
+  filtered.forEach(l => { if (!groups[l.date]) groups[l.date] = []; groups[l.date].push(l); });
+  list.innerHTML = Object.entries(groups).map(([date, entries]) => {
+    const rows = entries.map((l, i) => {
+      const cfg      = auditTypeCfg[l.type] || auditTypeCfg.system;
+      const initials = l.user === 'System'
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>`
+        : l.user.slice(0,2).toUpperCase();
+      return `<div class="audit-row${i < entries.length - 1 ? ' audit-row-border' : ''}">
+        <div class="audit-row-time">${l.time}</div>
+        <div class="audit-row-user">
+          <div class="audit-row-avatar">${initials}</div>
+          <span class="audit-row-username">${l.user}</span>
+        </div>
+        <div class="audit-row-body">
+          <span class="audit-type-pill" style="color:${cfg.color};background:${cfg.bg};">${cfg.label}</span>
+          <span class="audit-row-action">${l.action}</span>
+          <span class="audit-row-sep">·</span>
+          <span class="audit-row-detail">${l.detail}</span>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="audit-date-group-label">${date}</div>${rows}`;
+  }).join('');
+}
+renderAudit();
+['auditSearch','auditTypeFilter','auditUserFilter','auditDateFilter'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', renderAudit);
+  document.getElementById(id)?.addEventListener('change', renderAudit);
+});
+
+// ── Transaction Review Modal ──
+(function() {
+  const overlay = document.getElementById('txReviewOverlay');
+  const closeBtn = document.getElementById('txReviewClose');
+
+  function openReview(inv) {
+    const confCls  = inv.conf >= 95 ? 'badge-confidence-high' : inv.conf >= 80 ? 'badge-confidence-mid' : 'badge-confidence-low';
+    const sCls     = reconStatusBadge[inv.status] || 'badge-info';
+    const sIcon    = reconStatusIcon[inv.status]  || icons.minus;
+    const cIcon    = inv.conf >= 95 ? icons.chevronUp : inv.conf >= 80 ? icons.minus : icons.xSmall;
+
+    document.getElementById('txId').textContent       = inv.id;
+    document.getElementById('txCustomer').textContent = inv.customer;
+    document.getElementById('txRem').textContent      = '$' + inv.rem.toLocaleString();
+    document.getElementById('txBank').textContent     = '$' + inv.bank.toLocaleString();
+    document.getElementById('txConfBadge').innerHTML  = `<span class="badge ${confCls}">${cIcon} ${inv.conf}%</span>`;
+    document.getElementById('txStatusBadge').innerHTML = `<span class="badge ${sCls}">${sIcon} ${inv.status}</span>`;
+    document.getElementById('txRemark').value = '';
+
+    document.getElementById('txApproveBtn').onclick = () => {
+      const remark = document.getElementById('txRemark').value.trim();
+      inv.status = 'Matched';
+      renderRecon();
+      closeReview();
+    };
+    document.getElementById('txFlagBtn').onclick = () => {
+      inv.status = 'Flagged';
+      renderRecon();
+      closeReview();
+    };
+
+    overlay.classList.add('open');
+    document.getElementById('txRemark').focus();
+  }
+
+  function closeReview() {
+    overlay.classList.remove('open');
+  }
+
+  closeBtn.addEventListener('click', closeReview);
+  document.getElementById('txCancelBtn').addEventListener('click', closeReview);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeReview(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReview(); });
+
+  window.openTxReview = openReview;
+})();
+
+function tzSelect(btn, groupId) {
+  document.querySelectorAll('#' + groupId + ' .tz-seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
